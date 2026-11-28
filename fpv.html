@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>手勢開車：只看車上鏡頭</title>
+<!-- 車上鏡頭是 http：從 GitHub（https）開要先在網站設定允許「不安全的內容」，或在自己電腦開 -->
+<style>
+  :root { --bg:#10140f; --panel:#1b2219; --line:#2f3a2c; --green:#5fbf6a; --orange:#f39a3d; --red:#e5533d; --ink:#f3f1e8; --muted:#a9b2a4; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  .app { height:100%; display:grid; grid-template-rows:auto 1fr; }
+  header { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { margin:0; font-size:22px; }
+  header .sp { flex:1; }
+  header input { font:inherit; width:250px; padding:8px 12px; border-radius:999px; border:1px solid var(--line); background:#0c100b; color:var(--ink); }
+  button { font:inherit; border:0; border-radius:999px; padding:9px 18px; cursor:pointer; font-weight:700; }
+  .btn { background:#2c3829; color:var(--ink); }
+  .btn:hover { background:#3a4a36; }
+  .btn.stop { background:var(--red); color:#fff; }
+  .status { font-size:14px; color:var(--muted); }
+  .status.on { color:var(--green); }
+  main { display:grid; grid-template-columns:3fr 1fr; gap:14px; padding:14px; min-height:0; }
+  .carcam { position:relative; background:#000; border-radius:16px; overflow:hidden; min-height:0; display:flex; align-items:center; justify-content:center; }
+  .carcam img { width:100%; height:100%; object-fit:contain; }
+  .carcam .ph { position:absolute; color:var(--muted); font-size:22px; text-align:center; line-height:1.7; }
+  .carcam .badge { position:absolute; left:14px; top:12px; background:rgba(0,0,0,.6); padding:4px 14px; border-radius:999px; font-weight:800; }
+  .carcam .big { position:absolute; right:18px; bottom:12px; font-size:72px; font-weight:900; text-shadow:0 4px 20px rgba(0,0,0,.8); }
+  .side { display:grid; grid-template-rows:auto auto 1fr; gap:12px; min-height:0; }
+  .cam { position:relative; background:#000; border-radius:16px; overflow:hidden; aspect-ratio:4/3; }
+  .cam video, .cam canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transform:scaleX(-1); }
+  .cam .start { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; }
+  .cam .start button { background:var(--green); color:#10140f; font-size:18px; padding:10px 24px; }
+  .cam .start p { margin:0; color:var(--muted); font-size:13px; }
+  .now { background:var(--panel); border-radius:16px; padding:12px; text-align:center; border:3px solid var(--line); }
+  .now .lab { color:var(--muted); font-size:14px; }
+  .now .cmd { font-size:56px; font-weight:900; line-height:1.1; }
+  .now .seen { font-size:15px; color:var(--muted); }
+  .now.go { border-color:var(--green); } .now.halt { border-color:var(--red); } .now.turn { border-color:var(--orange); }
+  .guide { background:var(--panel); border-radius:16px; padding:10px 12px; overflow:auto; font-size:16px; }
+  .row { display:flex; justify-content:space-between; padding:6px 8px; border-radius:10px; }
+  .row span { color:var(--muted); }
+  .row.active { background:#2f3d2a; outline:2px solid var(--green); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>只看車上鏡頭開車</h1>
+    <input id="camUrl" value="http://192.168.0.128:81/stream" aria-label="車上鏡頭網址">
+    <button id="camBtn" class="btn">接上車上鏡頭</button>
+    <span class="sp"></span>
+    <span id="carStatus" class="status">車子未連線</span>
+    <button id="connect" class="btn">連接 micro:bit</button>
+    <button id="stop" class="btn stop">全部停（空白鍵）</button>
+  </header>
+  <main>
+    <div class="carcam">
+      <img id="carImg" alt="">
+      <div class="ph" id="carPh">按上面「接上車上鏡頭」<br>（車上鏡頭一次只能一個視窗看，別的地方先關掉）</div>
+      <div class="badge">車上鏡頭</div>
+      <div class="big" id="bigCmd"></div>
+    </div>
+    <div class="side">
+      <div class="cam">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="start" id="start">
+          <button id="startBtn">打開筆電鏡頭</button>
+          <p id="startMsg">看手勢用</p>
+        </div>
+      </div>
+      <div class="now" id="now">
+        <div class="lab">車子現在</div>
+        <div class="cmd" id="cmd">停</div>
+        <div class="seen" id="seen">還沒看到手</div>
+      </div>
+      <div class="guide">
+        <div class="row" data-cmd="forward"><b>比讚</b><span>前進</span></div>
+        <div class="row" data-cmd="backward"><b>倒讚</b><span>後退</span></div>
+        <div class="row" data-cmd="left"><b>食指指左</b><span>左轉</span></div>
+        <div class="row" data-cmd="right"><b>食指指右</b><span>右轉</span></div>
+        <div class="row" data-cmd="pause"><b>張開手掌</b><span>停</span></div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+  const img = document.getElementById('carImg'), ph = document.getElementById('carPh');
+  document.getElementById('camBtn').onclick = () => {
+    ph.textContent = '接鏡頭中…';
+    img.onload = () => { ph.style.display = 'none'; };
+    img.onerror = () => { ph.style.display = ''; ph.textContent = location.protocol === 'https:' ? '接不上：從 GitHub 開要先允許「不安全的內容」，或下載原始碼在自己電腦開（右下角「程式下載」）' : '接不上車上鏡頭：車子有開嗎？網址對嗎？別的視窗有沒有開著鏡頭？'; };
+    img.src = document.getElementById('camUrl').value.trim();
+  };
+  // 把指令同步顯示在大畫面角落
+  const cmd = document.getElementById('cmd'), big = document.getElementById('bigCmd');
+  new MutationObserver(() => { big.textContent = cmd.textContent; }).observe(cmd, { childList: true, characterData: true, subtree: true });
+</script>
+<script type="module" src="./app.js"></script>
+<script src="./extras.js"></script>
+</body>
+</html>

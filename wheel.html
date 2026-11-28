@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向盤開車</title>
+<style>
+  :root { --bg:#10140f; --panel:#1b2219; --line:#2f3a2c; --green:#5fbf6a; --orange:#f39a3d; --red:#e5533d; --ink:#f3f1e8; --muted:#a9b2a4; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  .app { height:100%; display:grid; grid-template-rows:auto 1fr; }
+  header { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { margin:0; font-size:22px; }
+  header .sp { flex:1; }
+  header input { font:inherit; width:240px; padding:8px 12px; border-radius:999px; border:1px solid var(--line); background:#0c100b; color:var(--ink); }
+  button { font:inherit; border:0; border-radius:999px; padding:9px 18px; cursor:pointer; font-weight:700; }
+  .btn { background:#2c3829; color:var(--ink); }
+  .btn:hover { background:#3a4a36; }
+  .btn.stop { background:var(--red); color:#fff; }
+  .status { font-size:14px; color:var(--muted); }
+  .status.on { color:var(--green); }
+  main { display:grid; grid-template-columns:3fr 1fr; gap:14px; padding:14px; min-height:0; }
+  .stage { position:relative; background:#000; border-radius:16px; overflow:hidden; min-height:0; display:flex; align-items:center; justify-content:center; }
+  .stage img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .stage .ph { position:absolute; top:16px; left:0; right:0; color:var(--muted); font-size:16px; text-align:center; }
+  .wheelbox { position:relative; width:min(46vh, 60%); aspect-ratio:1; opacity:.92; }
+  .stage.cam .wheelbox { position:absolute; bottom:12px; left:16px; width:min(26vh, 30%); }
+  #wheel { width:100%; height:100%; transition:transform .08s linear; }
+  #wheel circle, #wheel path { stroke:#6f7d6b; }
+  #wheel.on circle, #wheel.on path { stroke:var(--green); }
+  .stage .big { position:absolute; right:18px; bottom:12px; font-size:72px; font-weight:900; text-shadow:0 4px 20px rgba(0,0,0,.8); }
+  .meter { position:absolute; left:10%; right:10%; top:14px; height:14px; background:rgba(255,255,255,.12); border-radius:999px; overflow:hidden; }
+  .stage.cam .meter { top:auto; bottom:calc(min(26vh,30%) + 24px); left:16px; right:auto; width:min(26vh,30%); }
+  .meter i { position:absolute; top:0; bottom:0; background:var(--orange); }
+  .meter b { position:absolute; left:50%; top:-2px; bottom:-2px; width:2px; background:#fff; }
+  .side { display:grid; grid-template-rows:auto auto 1fr; gap:12px; min-height:0; }
+  .cam { position:relative; background:#000; border-radius:16px; overflow:hidden; aspect-ratio:4/3; }
+  .cam video, .cam canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; transform:scaleX(-1); }
+  .cam .start { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; }
+  .cam .start button { background:var(--green); color:#10140f; font-size:18px; padding:10px 24px; }
+  .cam .start p { margin:0; color:var(--muted); font-size:13px; }
+  .now { background:var(--panel); border-radius:16px; padding:12px; text-align:center; border:3px solid var(--line); }
+  .now .lab { color:var(--muted); font-size:14px; }
+  .now .cmd { font-size:56px; font-weight:900; line-height:1.1; }
+  .now .seen { font-size:15px; color:var(--muted); }
+  .guide { background:var(--panel); border-radius:16px; padding:10px 14px; overflow:auto; font-size:16px; line-height:1.9; }
+  .guide span { color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>方向盤開車</h1>
+    <input id="camUrl" placeholder="車上鏡頭網址（沒有就不用填）" value="http://192.168.0.128:81/stream" aria-label="車上鏡頭網址">
+    <button id="camBtn" class="btn">接上車上鏡頭</button>
+    <span class="sp"></span>
+    <span id="carStatus" class="status">車子未連線</span>
+    <button id="connect" class="btn">連接 micro:bit</button>
+    <button id="stop" class="btn stop">全部停（空白鍵）</button>
+  </header>
+  <main>
+    <div class="stage" id="stage">
+      <img id="carImg" alt="">
+      <div class="ph" id="carPh"></div>
+      <div class="meter"><i id="steerBar"></i><b></b></div>
+      <div class="wheelbox">
+        <svg id="wheel" viewBox="0 0 200 200" fill="none" stroke-width="16" stroke-linecap="round">
+          <circle cx="100" cy="100" r="84"/>
+          <circle cx="100" cy="100" r="18" stroke-width="10"/>
+          <path d="M18 100 H82 M118 100 H182 M100 118 V184"/>
+          <path d="M100 4 V30" stroke-width="10" style="stroke:var(--orange)"/>
+        </svg>
+      </div>
+      <div class="big" id="bigCmd"></div>
+    </div>
+    <div class="side">
+      <div class="cam">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="start" id="start">
+          <button id="startBtn">打開筆電鏡頭</button>
+          <p id="startMsg">看你的兩隻手</p>
+        </div>
+      </div>
+      <div class="now">
+        <div class="lab">車子現在</div>
+        <div class="cmd" id="cmd">停</div>
+        <div class="seen" id="seen"></div>
+      </div>
+      <div class="guide">
+        <b>兩手舉起來</b> <span>前進</span><br>
+        <b>方向盤往左／右轉</b> <span>轉彎，轉越斜越快</span><br>
+        <b>手放下</b> <span>停</span><br>
+        <b>單手倒讚</b> <span>後退</span>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+  const img = document.getElementById('carImg'), ph = document.getElementById('carPh'), stage = document.getElementById('stage');
+  document.getElementById('camBtn').onclick = () => {
+    const url = document.getElementById('camUrl').value.trim();
+    if (!url) return;
+    ph.textContent = '接鏡頭中…';
+    img.onload = () => { ph.textContent = ''; stage.classList.add('cam'); };
+    img.onerror = () => {
+      stage.classList.remove('cam');
+      ph.textContent = location.protocol === 'https:'
+        ? '接不上：從 GitHub 開要先允許「不安全的內容」，或下載原始碼在自己電腦開（右下角「程式下載」）'
+        : '接不上：車子有開嗎？網址對嗎？別的視窗有沒有開著鏡頭？';
+    };
+    img.src = url;
+  };
+</script>
+<script type="module" src="./wheel.js"></script>
+<script src="./extras.js"></script>
+</body>
+</html>
