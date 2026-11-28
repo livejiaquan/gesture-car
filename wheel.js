@@ -8,6 +8,7 @@ const MODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognize
 
 const START_MS = 150;     // 兩手要握住多久才開始走
 const LOSE_MS = 150;      // 手不見多久就停（短短閃一下不算）
+const BRAKE_MS = 60;      // 張開手掌煞車：幾乎立刻生效
 const SEND_EVERY_MS = 100;
 
 const CMD_TEXT = { forward: '前進', backward: '後退', left: '左轉', right: '右轉', pause: '停' };
@@ -80,7 +81,12 @@ function tick() {
 
         let want = 'pause';
         let info = '把兩隻手舉起來，像握方向盤';
-        if (res.landmarks.length >= 2) {
+        const names = res.gestures.map((g) => g?.[0]?.categoryName);
+        const braking = names.includes('Open_Palm');
+        if (braking) {
+            want = 'brake';
+            info = '張開手掌：煞車';
+        } else if (res.landmarks.length >= 2) {
             angle = wheelAngle(res.landmarks[0], res.landmarks[1], video.videoWidth / Math.max(1, video.videoHeight));
             steer = steerFromAngle(angle);
             want = 'drive';
@@ -92,7 +98,7 @@ function tick() {
         }
 
         if (want !== wantMode) { wantMode = want; wantSince = now; }
-        const need = want === 'pause' ? LOSE_MS : START_MS;
+        const need = want === 'brake' ? BRAKE_MS : want === 'pause' ? LOSE_MS : START_MS;
         if (wantMode !== mode && now - wantSince >= need) mode = wantMode;
 
         let cmd = 'pause';
