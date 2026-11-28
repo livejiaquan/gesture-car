@@ -81,8 +81,9 @@ function tick() {
 
         let want = 'pause';
         let info = '把兩隻手舉起來，像握方向盤';
-        const names = res.gestures.map((g) => g?.[0]?.categoryName);
-        const braking = names.includes('Open_Palm');
+        // 煞車：兩隻手都張開才算（只有一隻手鬆開不算，避免開到一半一直誤煞、走走停停）
+        const open = res.gestures.filter((g) => g?.[0]?.categoryName === 'Open_Palm' && g[0].score > 0.6).length;
+        const braking = res.landmarks.length >= 2 && open >= 2;
         if (braking) {
             want = 'brake';
             info = '張開手掌：煞車';

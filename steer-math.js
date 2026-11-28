@@ -32,13 +32,13 @@ export function steerFromAngle(deg) {
 }
 
 // 一個週期裡，多少比例的時間送「轉彎」，其他時間送「前進」，讓車子走弧線、轉得比較慢
-// 轉一點點：約 1/4 時間在轉；轉到底：全部時間都在轉
+// 轉一點點：約 4 成時間在轉；轉到底：全部時間都在轉
 export function turnShare(amount) {
-    return 0.25 + 0.75 * amount;
+    return 0.4 + 0.6 * amount;
 }
 
 // 依時間決定這一刻要送什麼（週期 periodMs 內，前段送轉彎、後段送前進）
-export function commandAt(steer, tMs, periodMs = 600) {
+export function commandAt(steer, tMs, periodMs = 1000) {
     if (steer.dir === 'forward') return 'forward';
     const phase = (tMs % periodMs) / periodMs;
     return phase < turnShare(steer.amount) ? steer.dir : 'forward';
