@@ -46,6 +46,8 @@
     <a href="https://makecode.microbit.org/_cWAX738KkLPe" target="_blank" rel="noopener">MakeCode 打開</a>　<a href="./microbit/bridge.hex" download="手勢開車_轉接板.hex">下載 hex</a>
     <h4>車子（被控制端，L6-1 遙控車，群組 1）</h4>
     <a href="https://makecode.microbit.org/_eH5L4k2gEYx7" target="_blank" rel="noopener">MakeCode 打開</a>　<a href="./microbit/car.hex" download="手勢開車_車子.hex">下載 hex</a>
+    <h4>車子（方向盤版，邊走邊轉，也相容手勢版）</h4>
+    <a href="./microbit/car_wheel.ts" target="_blank" rel="noopener">程式碼</a>　<small style="display:inline">MakeCode 新專案加 Tinybit 擴充，貼到 JavaScript</small>
     <h4>網頁原始碼</h4>
     <a href="https://github.com/livejiaquan/gesture-car" target="_blank" rel="noopener">GitHub</a>　<a href="https://github.com/livejiaquan/gesture-car/archive/refs/heads/main.zip">下載 zip</a>
     <small>燒錄建議用 MakeCode 的 Download 直接燒，拖曳 hex 有時會出 521 錯誤。<br>車上鏡頭從 GitHub 開會被瀏覽器擋：在網址列左邊的網站設定把「不安全的內容」改成允許，或下載 zip 在自己電腦開。</small>
