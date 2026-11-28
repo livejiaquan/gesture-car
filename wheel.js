@@ -1,7 +1,7 @@
 // 方向盤版：兩手握空氣方向盤 → 網頁算角度 → USB 轉接 micro:bit → 無線電 → L6-1 遙控車
 // 車子和轉接板程式跟手勢版一樣，不用重燒。轉彎變慢的做法：一個週期裡交替送「轉彎」和「前進」。
 import { FilesetResolver, GestureRecognizer, DrawingUtils } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs';
-import { wheelAngle, steerFromAngle, commandAt } from './steer-math.js';
+import { wheelAngle, steerFromAngle } from './steer-math.js';
 
 const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm';
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
@@ -102,8 +102,13 @@ function tick() {
         const need = want === 'brake' ? BRAKE_MS : want === 'pause' ? LOSE_MS : START_MS;
         if (wantMode !== mode && now - wantSince >= need) mode = wantMode;
 
+        // 方向盤指令 D,數字：-100（左轉到底）～ 0（直走）～ 100（右轉到底）
+        // 車子要燒「方向盤版」程式：兩輪都往前，內側輪比較慢，邊走邊轉
         let cmd = 'pause';
-        if (mode === 'drive') cmd = commandAt(steer, now);
+        if (mode === 'drive') {
+            const v = steer.dir === 'forward' ? 0 : Math.round(steer.amount * 100) * (steer.dir === 'left' ? -1 : 1);
+            cmd = 'D,' + v;
+        }
         else if (mode === 'back') cmd = 'backward';
         render(mode === 'drive' ? (steer.dir === 'forward' ? 'forward' : steer.dir) : cmd, info);
 
