@@ -5,48 +5,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>鍵盤開車</title>
 <style>
-  :root { --pink:#ff7eb3; --pink2:#ffd3e6; --lav:#b9a7ff; --lav2:#ece6ff; --mint:#7fdcc0; --sky:#8ecbff; --ink:#4a3d63; --muted:#8c7fa6; --card:#ffffffee; }
+  :root { --sky1:#7ec3ff; --sky2:#cfe9ff; --grass:#5d9e3a; --grass2:#7cc04b; --dirt:#8a5a35; --dirt2:#6e4527; --stone:#8c8f94; --stone2:#6c6f74; --stone3:#a9acb1; --ink:#2b2b2b; --cream:#f3efe2; --gold:#f2c14e; --red:#d9534f; }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; color:var(--ink); font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
-  body { background: radial-gradient(circle at 15% 20%, #fff3f9 0, transparent 40%), radial-gradient(circle at 85% 80%, #f1edff 0, transparent 45%), linear-gradient(135deg, #ffe1ef 0%, #efe6ff 55%, #e2f3ff 100%); overflow:hidden; }
-  .bubbles span { position:fixed; border-radius:50%; background:#ffffff88; animation: float 14s ease-in-out infinite; pointer-events:none; }
-  @keyframes float { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-30px) } }
-  header { position:relative; display:flex; align-items:center; gap:12px; padding:12px 18px; flex-wrap:wrap; }
-  header h1 { margin:0; font-size:24px; color:var(--pink); letter-spacing:1px; }
+  body { background: linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 70%); overflow:hidden; image-rendering:pixelated; }
+  /* 方塊雲 */
+  .cloud { position:fixed; height:28px; background:#fff; box-shadow: 28px 0 0 #fff, 56px 0 0 #fff, 28px -28px 0 #fff, 84px 0 0 #fff; width:28px; opacity:.95; animation: drift 60s linear infinite; }
+  @keyframes drift { from { transform:translateX(-200px) } to { transform:translateX(110vw) } }
+  /* 草地方塊地面 */
+  .ground { position:fixed; left:0; right:0; bottom:0; height:56px; background:
+      linear-gradient(var(--grass2) 0 14px, var(--grass) 14px 20px, transparent 20px),
+      repeating-linear-gradient(90deg, var(--dirt) 0 28px, var(--dirt2) 28px 56px);
+    border-top:4px solid #3f7a25; }
+  header { position:relative; z-index:2; display:flex; align-items:center; gap:12px; padding:12px 18px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:26px; color:#fff; letter-spacing:2px; text-shadow:3px 3px 0 #3a3a3a; }
   header .sp { flex:1; }
-  button { font:inherit; border:0; cursor:pointer; font-weight:800; border-radius:999px; }
-  .btn { background:#fff; color:var(--ink); padding:9px 18px; box-shadow:0 3px 0 #e6d9f5; }
-  .btn:hover { background:#fff7fb; }
-  .btn.stop { background:var(--pink); color:#fff; box-shadow:0 3px 0 #e0609a; }
-  .status { font-size:14px; color:var(--muted); }
-  .status.on { color:#2fae86; }
-  main { position:relative; display:grid; grid-template-columns: 1fr 1fr; gap:22px; padding:10px 26px 26px; height:calc(100% - 70px); }
-  .card { background:var(--card); border-radius:30px; box-shadow:0 14px 40px #b9a7ff33, inset 0 0 0 3px #fff; padding:22px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-  .stage { position:relative; width:100%; flex:1; display:flex; align-items:center; justify-content:center; }
-  #car { width:min(62%, 300px); transition: transform .18s cubic-bezier(.3,1.5,.6,1); filter: drop-shadow(0 12px 18px #b9a7ff55); }
-  .say { margin-top:8px; font-size:44px; font-weight:900; color:var(--pink); min-height:56px; }
-  .hint { color:var(--muted); font-size:15px; }
-  .keys { display:grid; grid-template-columns: repeat(3, 96px); grid-template-rows: repeat(2, 96px); gap:12px; }
-  .key { width:96px; height:96px; border-radius:26px; background:#fff; box-shadow:0 7px 0 #e3d6f5, 0 10px 18px #b9a7ff33; display:flex; flex-direction:column; align-items:center; justify-content:center; user-select:none; touch-action:none; transition: transform .06s, box-shadow .06s, background .12s; cursor:pointer; }
-  .key b { font-size:34px; line-height:1; }
-  .key small { font-size:14px; color:var(--muted); margin-top:4px; font-weight:700; }
-  .key.on { transform: translateY(6px); box-shadow:0 1px 0 #e3d6f5; }
-  .key[data-k="up"].on { background:var(--pink2); }
-  .key[data-k="down"].on { background:var(--lav2); }
-  .key[data-k="left"].on, .key[data-k="right"].on { background:#dff6ef; }
+  button { font:inherit; cursor:pointer; font-weight:900; border-radius:0; }
+  .btn { background:var(--stone3); color:#1f1f1f; padding:9px 16px; border:3px solid #2b2b2b; box-shadow: inset -4px -4px 0 var(--stone2), inset 4px 4px 0 #d6d8db; }
+  .btn:hover { filter:brightness(1.07); }
+  .btn.stop { background:var(--red); color:#fff; box-shadow: inset -4px -4px 0 #a33a36, inset 4px 4px 0 #ef8a86; }
+  .status { font-size:14px; font-weight:800; color:#1f3b57; background:#ffffffcc; padding:4px 10px; border:2px solid #2b2b2b; }
+  .status.on { color:#2f7d1f; }
+  main { position:relative; z-index:2; display:grid; grid-template-columns: 1fr 1fr; gap:22px; padding:6px 26px 80px; height:calc(100% - 70px); }
+  .card { background:var(--cream); border:4px solid #2b2b2b; box-shadow: inset -6px -6px 0 #d8d2bd, inset 6px 6px 0 #fffdf5, 8px 8px 0 #00000033; padding:22px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .stage { position:relative; width:100%; flex:1; display:flex; align-items:flex-end; justify-content:center; padding-bottom:18px; background:
+      linear-gradient(transparent calc(100% - 34px), var(--grass2) calc(100% - 34px) calc(100% - 26px), var(--dirt) calc(100% - 26px)); }
+  #car { width:min(64%, 300px); transition: transform .15s steps(3); }
+  .say { margin-top:10px; font-size:42px; font-weight:900; color:#fff; min-height:56px; text-shadow:3px 3px 0 #2b2b2b; background:var(--grass); padding:2px 22px; border:4px solid #2b2b2b; box-shadow: inset -5px -5px 0 #3f7a25, inset 5px 5px 0 #8fd25e; }
+  .hint { margin-top:10px; color:#555; font-size:15px; font-weight:700; }
+  .keys { display:grid; grid-template-columns: repeat(3, 96px); grid-template-rows: repeat(2, 96px); gap:10px; }
+  .key { width:96px; height:96px; background:var(--stone); border:4px solid #2b2b2b; box-shadow: inset -7px -7px 0 var(--stone2), inset 7px 7px 0 var(--stone3); display:flex; flex-direction:column; align-items:center; justify-content:center; user-select:none; touch-action:none; cursor:pointer; color:#fff; text-shadow:2px 2px 0 #2b2b2b; }
+  .key b { font-size:36px; line-height:1; }
+  .key small { font-size:14px; margin-top:4px; font-weight:900; }
+  .key.on { background:var(--grass); box-shadow: inset 7px 7px 0 #3f7a25, inset -7px -7px 0 #8fd25e; transform: translateY(4px); }
+  .key[data-k="down"].on { background:#b0763f; box-shadow: inset 7px 7px 0 var(--dirt2), inset -7px -7px 0 #c99260; }
   .k-up { grid-column:2; grid-row:1; } .k-left { grid-column:1; grid-row:2; } .k-down { grid-column:2; grid-row:2; } .k-right { grid-column:3; grid-row:2; }
-  .legend { margin-top:22px; display:grid; grid-template-columns:auto auto; gap:8px 18px; font-size:18px; }
-  .legend span { color:var(--muted); }
-  .chip { display:inline-block; min-width:30px; padding:2px 8px; border-radius:10px; background:#fff; box-shadow:0 3px 0 #e3d6f5; font-weight:900; text-align:center; margin-right:4px; }
-  .space { margin-top:18px; width:330px; height:56px; border-radius:20px; background:#fff; box-shadow:0 6px 0 #ffc0dc; display:flex; align-items:center; justify-content:center; font-weight:900; color:var(--pink); user-select:none; cursor:pointer; }
-  .space.on { transform:translateY(5px); box-shadow:0 1px 0 #ffc0dc; background:var(--pink2); }
-  .speed { margin-top:18px; display:flex; align-items:center; gap:10px; font-weight:800; color:var(--muted); }
-  .speed input { accent-color: var(--pink); width:180px; }
+  .space { margin-top:16px; width:318px; height:54px; background:var(--red); border:4px solid #2b2b2b; box-shadow: inset -6px -6px 0 #a33a36, inset 6px 6px 0 #ef8a86; display:flex; align-items:center; justify-content:center; font-weight:900; color:#fff; text-shadow:2px 2px 0 #2b2b2b; user-select:none; cursor:pointer; }
+  .space.on { transform:translateY(4px); }
+  .legend { margin-top:18px; display:grid; grid-template-columns:auto auto; gap:8px 16px; font-size:18px; font-weight:800; align-items:center; }
+  .chip { display:inline-block; min-width:30px; padding:1px 7px; background:var(--stone3); border:2px solid #2b2b2b; box-shadow: inset -3px -3px 0 var(--stone2); font-weight:900; text-align:center; margin-right:4px; }
+  .speed { margin-top:16px; display:flex; align-items:center; gap:10px; font-weight:900; color:#444; }
+  .speed input { accent-color: var(--grass); width:180px; }
   @media (max-width:900px){ main { grid-template-columns:1fr; height:auto; } body { overflow:auto; } }
 </style>
 </head>
 <body>
-<div class="bubbles"><span style="width:90px;height:90px;left:6%;top:70%"></span><span style="width:50px;height:50px;left:80%;top:18%;animation-delay:-4s"></span><span style="width:130px;height:130px;left:60%;top:75%;animation-delay:-8s"></span></div>
+<div class="cloud" style="top:90px;animation-delay:-10s"></div><div class="cloud" style="top:150px;animation-delay:-38s"></div><div class="ground"></div>
 <header>
   <h1>鍵盤開車</h1>
   <span class="sp"></span>
@@ -57,18 +61,18 @@
 <main>
   <section class="card">
     <div class="stage">
-      <svg id="car" viewBox="0 0 220 160" aria-label="小車">
-        <ellipse cx="110" cy="150" rx="78" ry="8" fill="#b9a7ff33"/>
-        <rect x="28" y="52" width="164" height="78" rx="34" fill="#ff9cc6"/>
-        <rect x="58" y="22" width="104" height="52" rx="24" fill="#ffc4dd"/>
-        <rect x="70" y="32" width="80" height="30" rx="14" fill="#e8f6ff"/>
-        <circle cx="92" cy="92" r="7" fill="#4a3d63"/><circle cx="128" cy="92" r="7" fill="#4a3d63"/>
-        <circle cx="94" cy="90" r="2.4" fill="#fff"/><circle cx="130" cy="90" r="2.4" fill="#fff"/>
-        <ellipse cx="78" cy="104" rx="9" ry="5" fill="#ff6fa8" opacity=".6"/><ellipse cx="142" cy="104" rx="9" ry="5" fill="#ff6fa8" opacity=".6"/>
-        <path d="M100 108 Q110 116 120 108" stroke="#4a3d63" stroke-width="4" fill="none" stroke-linecap="round"/>
-        <circle cx="62" cy="132" r="18" fill="#6c5a8e"/><circle cx="62" cy="132" r="8" fill="#ece6ff"/>
-        <circle cx="158" cy="132" r="18" fill="#6c5a8e"/><circle cx="158" cy="132" r="8" fill="#ece6ff"/>
-        <circle cx="36" cy="88" r="7" fill="#fff6a8"/><circle cx="184" cy="88" r="7" fill="#fff6a8"/>
+      <svg id="car" viewBox="0 0 22 16" shape-rendering="crispEdges" aria-label="方塊小車">
+        <rect x="3" y="6" width="16" height="6" fill="#3f7fd6"/>
+        <rect x="3" y="6" width="16" height="1" fill="#6aa5f0"/>
+        <rect x="3" y="11" width="16" height="1" fill="#2c5ea3"/>
+        <rect x="6" y="2" width="10" height="4" fill="#3f7fd6"/>
+        <rect x="6" y="2" width="10" height="1" fill="#6aa5f0"/>
+        <rect x="7" y="3" width="3" height="3" fill="#bfe6ff"/><rect x="12" y="3" width="3" height="3" fill="#bfe6ff"/>
+        <rect x="11" y="3" width="1" height="3" fill="#2c5ea3"/>
+        <rect x="18" y="7" width="1" height="2" fill="#ffe27a"/><rect x="3" y="7" width="1" height="2" fill="#ff7a6b"/>
+        <rect x="5" y="11" width="4" height="4" fill="#2b2b2b"/><rect x="6" y="12" width="2" height="2" fill="#8c8f94"/>
+        <rect x="13" y="11" width="4" height="4" fill="#2b2b2b"/><rect x="14" y="12" width="2" height="2" fill="#8c8f94"/>
+        <rect x="9" y="8" width="4" height="2" fill="#f2c14e"/>
       </svg>
     </div>
     <div class="say" id="say">停</div>
