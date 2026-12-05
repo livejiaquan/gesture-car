@@ -47,6 +47,19 @@
   .speed { margin-top:16px; display:flex; align-items:center; gap:10px; font-weight:900; color:#444; }
   .speed input { accent-color: var(--grass); width:180px; }
   @media (max-width:900px){ main { grid-template-columns:1fr; height:auto; } body { overflow:auto; } }
+
+  #carWrap { position:relative; display:flex; align-items:flex-end; gap:6px; }
+  #car { width:min(56vh, 300px); transition: transform .15s steps(3); filter: drop-shadow(0 10px 0 #00000022); }
+  #car svg, #buddy svg { width:100%; display:block; }
+  #buddy { width:min(16vh, 86px); animation: wave 1.6s ease-in-out infinite; transform-origin: bottom center; }
+  @keyframes wave { 0%,100% { transform: rotate(-3deg) } 50% { transform: rotate(3deg) translateY(-4px) } }
+  .float { position:absolute; z-index:1; width:64px; animation: bob 4s ease-in-out infinite; pointer-events:none; filter: drop-shadow(0 8px 0 #00000022); }
+  @keyframes bob { 0%,100% { transform: translateY(0) rotate(0) } 50% { transform: translateY(-16px) rotate(4deg) } }
+  .key { box-shadow: inset -7px -7px 0 var(--stone2), inset 7px 7px 0 var(--stone3), 0 10px 0 #3d3f42 !important; margin-bottom:10px; transition: transform .05s; }
+  .key.on { transform: translateY(8px) !important; box-shadow: inset 7px 7px 0 #3f7a25, inset -7px -7px 0 #8fd25e, 0 2px 0 #3d3f42 !important; }
+  .space { box-shadow: inset -6px -6px 0 #a33a36, inset 6px 6px 0 #ef8a86, 0 9px 0 #6e2422 !important; }
+  .space.on { transform: translateY(7px); box-shadow: inset -6px -6px 0 #a33a36, 0 2px 0 #6e2422 !important; }
+  .card { box-shadow: inset -6px -6px 0 #d8d2bd, inset 6px 6px 0 #fffdf5, 10px 12px 0 #00000040 !important; }
 </style>
 </head>
 <body>
@@ -61,19 +74,7 @@
 <main>
   <section class="card">
     <div class="stage">
-      <svg id="car" viewBox="0 0 22 16" shape-rendering="crispEdges" aria-label="方塊小車">
-        <rect x="3" y="6" width="16" height="6" fill="#3f7fd6"/>
-        <rect x="3" y="6" width="16" height="1" fill="#6aa5f0"/>
-        <rect x="3" y="11" width="16" height="1" fill="#2c5ea3"/>
-        <rect x="6" y="2" width="10" height="4" fill="#3f7fd6"/>
-        <rect x="6" y="2" width="10" height="1" fill="#6aa5f0"/>
-        <rect x="7" y="3" width="3" height="3" fill="#bfe6ff"/><rect x="12" y="3" width="3" height="3" fill="#bfe6ff"/>
-        <rect x="11" y="3" width="1" height="3" fill="#2c5ea3"/>
-        <rect x="18" y="7" width="1" height="2" fill="#ffe27a"/><rect x="3" y="7" width="1" height="2" fill="#ff7a6b"/>
-        <rect x="5" y="11" width="4" height="4" fill="#2b2b2b"/><rect x="6" y="12" width="2" height="2" fill="#8c8f94"/>
-        <rect x="13" y="11" width="4" height="4" fill="#2b2b2b"/><rect x="14" y="12" width="2" height="2" fill="#8c8f94"/>
-        <rect x="9" y="8" width="4" height="2" fill="#f2c14e"/>
-      </svg>
+      <div id="carWrap"><div id="car"></div><div id="buddy"></div></div>
     </div>
     <div class="say" id="say">停</div>
     <div class="hint" id="hint">按住方向鍵，車子就會走；放開就停</div>
@@ -96,6 +97,39 @@
     <label class="speed">轉彎幅度 <input id="turn" type="range" min="30" max="100" value="60"> <span id="turnVal">60</span></label>
   </section>
 </main>
+<script>
+// 等角方塊（自己畫的，不用遊戲素材）
+function cube(x,y,z,top,left,right,s=10){
+  // 等角座標：螢幕上 x 往右下、y 往左下、z 往上
+  const px=(X,Y,Z)=>[(X-Y)*s*0.866, (X+Y)*s*0.5 - Z*s];
+  const P=(a)=>a.map(p=>p.join(',')).join(' ');
+  const t=[px(x,y,z+1),px(x+1,y,z+1),px(x+1,y+1,z+1),px(x,y+1,z+1)];
+  const l=[px(x,y+1,z+1),px(x+1,y+1,z+1),px(x+1,y+1,z),px(x,y+1,z)];
+  const r=[px(x+1,y,z+1),px(x+1,y+1,z+1),px(x+1,y+1,z),px(x+1,y,z)];
+  return `<polygon points="${P(t)}" fill="${top}" stroke="#00000022"/><polygon points="${P(l)}" fill="${left}" stroke="#00000022"/><polygon points="${P(r)}" fill="${right}" stroke="#00000022"/>`;
+}
+function voxels(list, s, vb){
+  list.sort((a,b)=>(a[0]+a[1]+a[2])-(b[0]+b[1]+b[2]));
+  return `<svg viewBox="${vb}" shape-rendering="crispEdges">${list.map(v=>cube(v[0],v[1],v[2],v[3],v[4],v[5],s)).join('')}</svg>`;
+}
+const C = { blue:['#6fb2ff','#3f7fd6','#2c5ea3'], glass:['#e6f6ff','#bfe6ff','#9fd2f5'], tire:['#555','#2b2b2b','#1c1c1c'], light:['#fff6b0','#ffe27a','#f2c14e'], red:['#ff9b8e','#ff7a6b','#d9534f'], gold:['#ffe27a','#f2c14e','#c99a2e'],
+  grassT:'#7cc04b', dirtL:'#8a5a35', dirtR:'#6e4527', skin:['#ffe0bd','#f5c99b','#e0b080'], shirt:['#ff9ec7','#ff7eb3','#e0609a'], pants:['#7d8cff','#5c6bdc','#4554b8'], hair:['#7a4b2a','#5d3820','#4a2c18'] };
+const carV=[];
+for(let x=0;x<5;x++)for(let y=0;y<3;y++){ const front=(x===4&&(y===0||y===2)); const back=(x===0&&(y===0||y===2)); carV.push([x,y,1,...(front?C.light:back?C.red:C.blue)]); }
+for(let x=1;x<4;x++)for(let y=0;y<3;y++){ carV.push([x,y,2,...C.glass]); }
+for(let x=1;x<4;x++)for(let y=0;y<3;y++){ carV.push([x,y,3,...C.blue]); }
+[[0,0],[0,2],[4,0],[4,2]].forEach(([x,y])=>{ carV.push([x,y,0,...C.tire]); });
+document.getElementById('car').innerHTML = voxels(carV, 24, '-80 -105 230 175');
+// 方塊小人：大頭、身體、腿
+const bud=[];
+for(let x=0;x<2;x++)for(let y=0;y<2;y++){ bud.push([x,y,0,...C.pants]); bud.push([x,y,1,...C.pants]); bud.push([x,y,2,...C.shirt]); bud.push([x,y,3,...C.shirt]); }
+for(let x=-0.5;x<2.5;x++)for(let y=-0.5;y<2.5;y++){ bud.push([x,y,4,...C.skin]); bud.push([x,y,5,...C.skin]); bud.push([x,y,6,...C.hair]); }
+const buddySvg = voxels(bud, 12, '-40 -85 80 120');
+document.getElementById('buddy').innerHTML = buddySvg.replace('</svg>', '<circle cx="9" cy="-26" r="2.4" fill="#2b2b2b"/><circle cx="20" cy="-20" r="2.4" fill="#2b2b2b"/><path d="M8 -15 Q14 -10 20 -13" stroke="#c0504d" stroke-width="2" fill="none"/></svg>');
+// 漂浮方塊：草地、金塊、鑽石色
+const floats=[['6%','10%','-0s',[C.grassT,C.dirtL,C.dirtR]],['80%','8%','-1.5s',C.gold],['44%','4%','-3s',['#a7f3ff','#5fd6e8','#3fb0c4']]];
+floats.forEach(([l,t,d,c])=>{ const e=document.createElement('div'); e.className='float'; e.style.left=l; e.style.top=t; e.style.animationDelay=d; e.innerHTML=voxels([[0,0,0,...c]],30,'-28 -32 56 64'); document.querySelector('.stage').appendChild(e); });
+</script>
 <script>
 // 鍵盤開車：WASD／方向鍵 → USB 轉接板 micro:bit → 無線電 → 車子
 // 車子程式用方向盤版（看得懂 D,數字 和 forward／backward／left／right／pause）。
