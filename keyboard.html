@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鍵盤開車</title>
+<style>
+  :root { --pink:#ff7eb3; --pink2:#ffd3e6; --lav:#b9a7ff; --lav2:#ece6ff; --mint:#7fdcc0; --sky:#8ecbff; --ink:#4a3d63; --muted:#8c7fa6; --card:#ffffffee; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; color:var(--ink); font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  body { background: radial-gradient(circle at 15% 20%, #fff3f9 0, transparent 40%), radial-gradient(circle at 85% 80%, #f1edff 0, transparent 45%), linear-gradient(135deg, #ffe1ef 0%, #efe6ff 55%, #e2f3ff 100%); overflow:hidden; }
+  .bubbles span { position:fixed; border-radius:50%; background:#ffffff88; animation: float 14s ease-in-out infinite; pointer-events:none; }
+  @keyframes float { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-30px) } }
+  header { position:relative; display:flex; align-items:center; gap:12px; padding:12px 18px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:24px; color:var(--pink); letter-spacing:1px; }
+  header .sp { flex:1; }
+  button { font:inherit; border:0; cursor:pointer; font-weight:800; border-radius:999px; }
+  .btn { background:#fff; color:var(--ink); padding:9px 18px; box-shadow:0 3px 0 #e6d9f5; }
+  .btn:hover { background:#fff7fb; }
+  .btn.stop { background:var(--pink); color:#fff; box-shadow:0 3px 0 #e0609a; }
+  .status { font-size:14px; color:var(--muted); }
+  .status.on { color:#2fae86; }
+  main { position:relative; display:grid; grid-template-columns: 1fr 1fr; gap:22px; padding:10px 26px 26px; height:calc(100% - 70px); }
+  .card { background:var(--card); border-radius:30px; box-shadow:0 14px 40px #b9a7ff33, inset 0 0 0 3px #fff; padding:22px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .stage { position:relative; width:100%; flex:1; display:flex; align-items:center; justify-content:center; }
+  #car { width:min(62%, 300px); transition: transform .18s cubic-bezier(.3,1.5,.6,1); filter: drop-shadow(0 12px 18px #b9a7ff55); }
+  .say { margin-top:8px; font-size:44px; font-weight:900; color:var(--pink); min-height:56px; }
+  .hint { color:var(--muted); font-size:15px; }
+  .keys { display:grid; grid-template-columns: repeat(3, 96px); grid-template-rows: repeat(2, 96px); gap:12px; }
+  .key { width:96px; height:96px; border-radius:26px; background:#fff; box-shadow:0 7px 0 #e3d6f5, 0 10px 18px #b9a7ff33; display:flex; flex-direction:column; align-items:center; justify-content:center; user-select:none; touch-action:none; transition: transform .06s, box-shadow .06s, background .12s; cursor:pointer; }
+  .key b { font-size:34px; line-height:1; }
+  .key small { font-size:14px; color:var(--muted); margin-top:4px; font-weight:700; }
+  .key.on { transform: translateY(6px); box-shadow:0 1px 0 #e3d6f5; }
+  .key[data-k="up"].on { background:var(--pink2); }
+  .key[data-k="down"].on { background:var(--lav2); }
+  .key[data-k="left"].on, .key[data-k="right"].on { background:#dff6ef; }
+  .k-up { grid-column:2; grid-row:1; } .k-left { grid-column:1; grid-row:2; } .k-down { grid-column:2; grid-row:2; } .k-right { grid-column:3; grid-row:2; }
+  .legend { margin-top:22px; display:grid; grid-template-columns:auto auto; gap:8px 18px; font-size:18px; }
+  .legend span { color:var(--muted); }
+  .chip { display:inline-block; min-width:30px; padding:2px 8px; border-radius:10px; background:#fff; box-shadow:0 3px 0 #e3d6f5; font-weight:900; text-align:center; margin-right:4px; }
+  .space { margin-top:18px; width:330px; height:56px; border-radius:20px; background:#fff; box-shadow:0 6px 0 #ffc0dc; display:flex; align-items:center; justify-content:center; font-weight:900; color:var(--pink); user-select:none; cursor:pointer; }
+  .space.on { transform:translateY(5px); box-shadow:0 1px 0 #ffc0dc; background:var(--pink2); }
+  .speed { margin-top:18px; display:flex; align-items:center; gap:10px; font-weight:800; color:var(--muted); }
+  .speed input { accent-color: var(--pink); width:180px; }
+  @media (max-width:900px){ main { grid-template-columns:1fr; height:auto; } body { overflow:auto; } }
+</style>
+</head>
+<body>
+<div class="bubbles"><span style="width:90px;height:90px;left:6%;top:70%"></span><span style="width:50px;height:50px;left:80%;top:18%;animation-delay:-4s"></span><span style="width:130px;height:130px;left:60%;top:75%;animation-delay:-8s"></span></div>
+<header>
+  <h1>鍵盤開車</h1>
+  <span class="sp"></span>
+  <span id="carStatus" class="status">車子未連線</span>
+  <button id="connect" class="btn">連接 micro:bit</button>
+  <button id="stopBtn" class="btn stop">全部停（空白鍵）</button>
+</header>
+<main>
+  <section class="card">
+    <div class="stage">
+      <svg id="car" viewBox="0 0 220 160" aria-label="小車">
+        <ellipse cx="110" cy="150" rx="78" ry="8" fill="#b9a7ff33"/>
+        <rect x="28" y="52" width="164" height="78" rx="34" fill="#ff9cc6"/>
+        <rect x="58" y="22" width="104" height="52" rx="24" fill="#ffc4dd"/>
+        <rect x="70" y="32" width="80" height="30" rx="14" fill="#e8f6ff"/>
+        <circle cx="92" cy="92" r="7" fill="#4a3d63"/><circle cx="128" cy="92" r="7" fill="#4a3d63"/>
+        <circle cx="94" cy="90" r="2.4" fill="#fff"/><circle cx="130" cy="90" r="2.4" fill="#fff"/>
+        <ellipse cx="78" cy="104" rx="9" ry="5" fill="#ff6fa8" opacity=".6"/><ellipse cx="142" cy="104" rx="9" ry="5" fill="#ff6fa8" opacity=".6"/>
+        <path d="M100 108 Q110 116 120 108" stroke="#4a3d63" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <circle cx="62" cy="132" r="18" fill="#6c5a8e"/><circle cx="62" cy="132" r="8" fill="#ece6ff"/>
+        <circle cx="158" cy="132" r="18" fill="#6c5a8e"/><circle cx="158" cy="132" r="8" fill="#ece6ff"/>
+        <circle cx="36" cy="88" r="7" fill="#fff6a8"/><circle cx="184" cy="88" r="7" fill="#fff6a8"/>
+      </svg>
+    </div>
+    <div class="say" id="say">停</div>
+    <div class="hint" id="hint">按住方向鍵，車子就會走；放開就停</div>
+  </section>
+  <section class="card">
+    <div class="keys">
+      <div class="key k-up" data-k="up"><b>↑</b><small>W 前進</small></div>
+      <div class="key k-left" data-k="left"><b>←</b><small>A 左轉</small></div>
+      <div class="key k-down" data-k="down"><b>↓</b><small>S 後退</small></div>
+      <div class="key k-right" data-k="right"><b>→</b><small>D 右轉</small></div>
+    </div>
+    <div class="space" id="space">空白鍵：全部停</div>
+    <div class="legend">
+      <div><span class="chip">W</span><span class="chip">↑</span></div><div>前進</div>
+      <div><span class="chip">A</span><span class="chip">←</span></div><div>左轉</div>
+      <div><span class="chip">D</span><span class="chip">→</span></div><div>右轉</div>
+      <div><span class="chip">S</span><span class="chip">↓</span></div><div>後退</div>
+      <div><span class="chip">W</span>＋<span class="chip">A</span></div><div>邊走邊左轉</div>
+    </div>
+    <label class="speed">轉彎幅度 <input id="turn" type="range" min="30" max="100" value="60"> <span id="turnVal">60</span></label>
+  </section>
+</main>
+<script>
+// 鍵盤開車：WASD／方向鍵 → USB 轉接板 micro:bit → 無線電 → 車子
+// 車子程式用方向盤版（看得懂 D,數字 和 forward／backward／left／right／pause）。
+// 按住才走，放開、切換視窗、按空白鍵都會停；車子 1 秒沒收到指令也會自己停。
+const SEND_MS = 100;
+const $ = (id) => document.getElementById(id);
+const held = { up:false, down:false, left:false, right:false };
+const KEYMAP = { KeyW:'up', ArrowUp:'up', KeyS:'down', ArrowDown:'down', KeyA:'left', ArrowLeft:'left', KeyD:'right', ArrowRight:'right' };
+let writer = null, lastSent = '', lastTime = 0;
+
+async function connectMicrobit() {
+  const port = await navigator.serial.requestPort();
+  await port.open({ baudRate: 115200 });
+  writer = port.writable.getWriter();
+}
+async function sendLine(t) {
+  if (!writer) return;
+  try { await writer.write(new TextEncoder().encode(t + '\n')); }
+  catch (e) { writer = null; $('carStatus').textContent = '車子斷線了，請重新連接'; $('carStatus').className = 'status'; $('connect').style.display = ''; }
+}
+
+function command() {
+  const turn = parseInt($('turn').value, 10);
+  const f = held.up && !held.down, b = held.down && !held.up;
+  const l = held.left && !held.right, r = held.right && !held.left;
+  if (f && l) return { cmd: 'D,-' + turn, say: '左前', tilt: -14, y: -10 };
+  if (f && r) return { cmd: 'D,' + turn, say: '右前', tilt: 14, y: -10 };
+  if (f) return { cmd: 'forward', say: '前進', tilt: 0, y: -14 };
+  if (b) return { cmd: 'backward', say: '後退', tilt: 0, y: 12 };
+  if (l) return { cmd: 'left', say: '左轉', tilt: -22, y: 0 };
+  if (r) return { cmd: 'right', say: '右轉', tilt: 22, y: 0 };
+  return { cmd: 'pause', say: '停', tilt: 0, y: 0 };
+}
+
+function render() {
+  const c = command();
+  $('say').textContent = c.say;
+  $('car').style.transform = `translateY(${c.y}px) rotate(${c.tilt}deg)`;
+  document.querySelectorAll('.key').forEach((k) => k.classList.toggle('on', held[k.dataset.k]));
+  return c;
+}
+
+function tick(now) {
+  const c = render();
+  if (c.cmd !== lastSent || now - lastTime >= SEND_MS) {
+    lastSent = c.cmd; lastTime = now; sendLine(c.cmd);
+  }
+  requestAnimationFrame(tick);
+}
+
+function stopAll() {
+  for (const k in held) held[k] = false;
+  lastSent = 'pause'; lastTime = performance.now(); sendLine('pause');
+  $('space').classList.add('on'); setTimeout(() => $('space').classList.remove('on'), 150);
+  render();
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); stopAll(); return; }
+  const k = KEYMAP[e.code]; if (!k) return;
+  e.preventDefault(); held[k] = true;
+});
+window.addEventListener('keyup', (e) => { const k = KEYMAP[e.code]; if (k) { held[k] = false; } });
+window.addEventListener('blur', stopAll);
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
+
+// 滑鼠或觸控按住畫面上的鍵也可以
+document.querySelectorAll('.key').forEach((el) => {
+  const k = el.dataset.k;
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); held[k] = true; });
+  const up = () => { held[k] = false; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+});
+$('space').addEventListener('click', stopAll);
+$('stopBtn').addEventListener('click', stopAll);
+$('turn').addEventListener('input', () => { $('turnVal').textContent = $('turn').value; });
+
+const connectBtn = $('connect');
+if (!('serial' in navigator)) { connectBtn.disabled = true; $('carStatus').textContent = '請用電腦版 Chrome 或 Edge'; }
+connectBtn.addEventListener('click', async () => {
+  try { await connectMicrobit(); $('carStatus').textContent = '車子已連線'; $('carStatus').className = 'status on'; connectBtn.style.display = 'none'; }
+  catch (e) { $('carStatus').textContent = '沒有連上，再按一次「連接 micro:bit」'; }
+});
+requestAnimationFrame(tick);
+</script>
+<script src="./extras.js"></script>
+</body>
+</html>

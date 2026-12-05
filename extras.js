@@ -7,6 +7,7 @@
     ['index.html', '手勢'],
     ['fpv.html', '手勢＋車上鏡頭'],
     ['wheel.html', '方向盤'],
+    ['keyboard.html', '鍵盤'],
   ];
   const css = `
   .vtabs { display:inline-flex; gap:2px; background:#0c100b; border:1px solid #2f3a2c; border-radius:999px; padding:2px; font-size:13px; }
